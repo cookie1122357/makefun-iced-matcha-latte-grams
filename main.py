@@ -16,7 +16,29 @@ LINE = (
 )
 
 
+LIMIT = 500
+# Every weighed ingredient the brief asks for, so a future edit cannot
+# silently drop one and still ship.
+REQUIRED = ("3 g matcha", "60 g water", "80°C", "10 g maple syrup",
+            "150 g milk", "ice", "whisk", "layer")
+
+
+def check(line):
+    # Gate is 1-500 UTF-8 characters, not only whitespace. The recipe as
+    # shipped is 264 characters; refuse blank, multi-line, over-cap, or
+    # missing an ingredient/step rather than scoring zero or losing on
+    # the brief.
+    if not line.strip() or "\n" in line or "\r" in line:
+        raise ValueError("recipe must be one non-blank block")
+    if len(line) > LIMIT:
+        raise ValueError(f"recipe is {len(line)} chars, over {LIMIT}")
+    missing = [item for item in REQUIRED if item not in line]
+    if missing:
+        raise ValueError(f"recipe is missing: {', '.join(missing)}")
+
+
 def main():
+    check(LINE)
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as fh:
